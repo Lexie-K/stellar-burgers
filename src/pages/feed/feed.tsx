@@ -1,15 +1,28 @@
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
-import { TOrder } from '@utils-types';
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
+import { useSelector, useDispatch } from '../../services/store';
+import { fetchPublicFeed } from '../../services/slices/publicFeedSlice';
+import { fetchIngredients } from '../../services/slices/ingredientsSlice';
 
 export const Feed: FC = () => {
-  /** TODO: взять переменную из стора */
-  const orders: TOrder[] = [];
+  const orders = useSelector((state) => state.feed.orders);
+  const isLoadingAmountOrders = useSelector((state) => state.feed.isLoading);
+  const dispatch = useDispatch();
+  const isLoadingIngredients = useSelector(
+    (state) => state.ingredients.isLoading
+  );
+  useEffect(() => {
+    dispatch(fetchPublicFeed());
+    dispatch(fetchIngredients());
+  }, [dispatch]);
 
-  if (!orders.length) {
+  const handleGetFeeds = () => {
+    dispatch(fetchPublicFeed());
+  };
+
+  if (isLoadingAmountOrders || isLoadingIngredients) {
     return <Preloader />;
   }
-
-  <FeedUI orders={orders} handleGetFeeds={() => {}} />;
+  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
 };

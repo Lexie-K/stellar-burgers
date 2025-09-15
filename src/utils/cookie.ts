@@ -39,6 +39,7 @@ export function setCookie(
       updatedCookie += '=' + propValue;
     }
   }
+
   document.cookie = updatedCookie;
 }
 

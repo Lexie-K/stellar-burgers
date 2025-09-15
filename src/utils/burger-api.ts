@@ -109,7 +109,7 @@ export const orderBurgerApi = (data: string[]) =>
     method: 'POST',
     headers: {
       'Content-Type': 'application/json;charset=utf-8',
-      authorization: getCookie('accessToken')
+      authorization: `${getCookie('accessToken')}`
     } as HeadersInit,
     body: JSON.stringify({
       ingredients: data
@@ -143,19 +143,24 @@ type TAuthResponse = TServerResponse<{
   user: TUser;
 }>;
 
-export const registerUserApi = (data: TRegisterData) =>
-  fetch(`${URL}/auth/register`, {
+export const registerUserApi = async (data: TRegisterData) => {
+  const res = await fetch(`${URL}/auth/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json;charset=utf-8'
     },
     body: JSON.stringify(data)
-  })
-    .then((res) => checkResponse<TAuthResponse>(res))
-    .then((data) => {
-      if (data?.success) return data;
-      return Promise.reject(data);
-    });
+  });
+  const authData = await checkResponse<TAuthResponse>(res);
+
+  if (authData.success) {
+    localStorage.setItem('refreshToken', authData.refreshToken);
+    setCookie('accessToken', authData.accessToken);
+    return authData;
+  }
+
+  throw new Error('Registration failed.');
+};
 
 export type TLoginData = {
   email: string;

@@ -1,23 +1,31 @@
-import { FC, useMemo } from 'react';
+import { FC, useEffect, useMemo } from 'react';
 import { Preloader } from '../ui/preloader';
 import { OrderInfoUI } from '../ui/order-info';
 import { TIngredient } from '@utils-types';
-
+import { useDispatch, useSelector } from '../../services/store';
+import { useLocation, useParams } from 'react-router-dom';
+import { fetchOrderById } from '../../services/slices/orderDetailsSlice';
+import styles from './order-info.module.css';
+import { fetchIngredients } from '../../services/slices/ingredientsSlice';
 export const OrderInfo: FC = () => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0
-  };
+  const dispatch = useDispatch();
+  const { number } = useParams();
+  const orderData = useSelector((state) => state.orderDetails.order);
+  const ingredients = useSelector((state) => state.ingredients.ingredients);
+  const location = useLocation();
+  const isModal = !!location.state?.background;
 
-  const ingredients: TIngredient[] = [];
+  useEffect(() => {
+    if (number) {
+      dispatch(fetchOrderById(number));
+    }
+  }, [dispatch, number]);
 
-  /* Готовим данные для отображения */
+  useEffect(() => {
+    if (!ingredients.length) {
+      dispatch(fetchIngredients());
+    }
+  }, [dispatch, ingredients.length]);
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 
@@ -62,6 +70,14 @@ export const OrderInfo: FC = () => {
   if (!orderInfo) {
     return <Preloader />;
   }
-
-  return <OrderInfoUI orderInfo={orderInfo} />;
+  return (
+    <div className={styles.orderdetailsContainer}>
+      {!isModal && (
+        <h3 className={`${styles.detailsTitle} text text_type_main-large`}>
+          Детали заказа
+        </h3>
+      )}
+      <OrderInfoUI orderInfo={orderInfo} />;
+    </div>
+  );
 };
