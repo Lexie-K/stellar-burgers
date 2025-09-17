@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from '../../services/store';
 import { useLocation, useParams } from 'react-router-dom';
 import { fetchOrderById } from '../../services/slices/orderDetailsSlice';
 import styles from './order-info.module.css';
-import { fetchIngredients } from '../../services/slices/ingredientsSlice';
 export const OrderInfo: FC = () => {
   const dispatch = useDispatch();
   const { number } = useParams();
@@ -21,11 +20,6 @@ export const OrderInfo: FC = () => {
     }
   }, [dispatch, number]);
 
-  useEffect(() => {
-    if (!ingredients.length) {
-      dispatch(fetchIngredients());
-    }
-  }, [dispatch, ingredients.length]);
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 

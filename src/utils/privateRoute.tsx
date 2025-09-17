@@ -1,19 +1,24 @@
 import { useLocation, Outlet, Navigate } from 'react-router-dom';
 import { ReactNode } from 'react';
-import { getCookie } from './cookie';
+import { Preloader } from '@ui';
+import { useAuth } from '../components/hooks/useAuth';
 interface PrivateRoutesProps {
   children?: ReactNode;
 }
 
 const PrivateRoutes = ({ children }: PrivateRoutesProps) => {
-  const token = getCookie('accessToken');
   const location = useLocation();
+  const { isAuth, authChecked } = useAuth();
 
-  if (!token) {
-    return <Navigate to='/login' state={{ from: location }} replace />;
+  if (!authChecked) {
+    return <Preloader />;
   }
 
-  return children ? children : <Outlet />;
+  if (isAuth) {
+    return children ? children : <Outlet />;
+  }
+
+  return <Navigate to='/login' state={{ from: location }} replace />;
 };
 
 export default PrivateRoutes;

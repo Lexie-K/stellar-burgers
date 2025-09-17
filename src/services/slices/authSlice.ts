@@ -11,7 +11,8 @@ import {
   resetPasswordApi
 } from '@api';
 import { TUser } from '@utils-types';
-import { deleteCookie } from '../../utils/cookie';
+import { deleteCookie, setCookie } from '../../utils/cookie';
+import { getRawToken } from '../helpers/getRawToken';
 
 export type AuthState = {
   user: TUser | null;
@@ -187,10 +188,12 @@ const authSlice = createSlice({
         state.isLoading = true;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
+        const { user, accessToken, refreshToken } = action.payload;
         state.isLoading = false;
         state.isAuth = true;
-        state.user = action.payload.user;
-        localStorage.setItem('refreshToken', action.payload.refreshToken);
+        state.user = user;
+        localStorage.setItem('refreshToken', refreshToken);
+        setCookie('accessToken', getRawToken(accessToken));
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;

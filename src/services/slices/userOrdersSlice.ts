@@ -37,6 +37,7 @@ const userOrdersSlice = createSlice({
       .addCase(fetchUserOrders.pending, (state) => {
         state.error = null;
         state.isLoading = true;
+        state.orders = [];
       })
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
         state.orders = action.payload;
