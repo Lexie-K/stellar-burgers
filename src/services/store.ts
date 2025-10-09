@@ -1,12 +1,28 @@
-import { configureStore } from '@reduxjs/toolkit';
-
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { ingredientsReducer } from './slices/ingredientsSlice';
+import { burgerConstructorReducer } from './slices/burgerConstructorSlice';
+import { modalReducer } from './slices/modalSlice';
+import { authReducer } from './slices/authSlice';
+import { ingredientDetailsReducer } from './slices/ingredientDetailsSlice';
+import { publicFeedReducer } from './slices/publicFeedSlice';
+import { orderDetailsReducer } from './slices/orderDetailsSlice';
 import {
   TypedUseSelectorHook,
   useDispatch as dispatchHook,
   useSelector as selectorHook
 } from 'react-redux';
+import { userOrdersReducer } from './slices/userOrdersSlice';
 
-const rootReducer = () => {}; // Заменить на импорт настоящего редьюсера
+const rootReducer = combineReducers({
+  burgerConstructor: burgerConstructorReducer,
+  ingredients: ingredientsReducer,
+  modal: modalReducer,
+  ingredientDetails: ingredientDetailsReducer,
+  auth: authReducer,
+  feed: publicFeedReducer,
+  orderDetails: orderDetailsReducer,
+  userOrders: userOrdersReducer
+});
 
 const store = configureStore({
   reducer: rootReducer,

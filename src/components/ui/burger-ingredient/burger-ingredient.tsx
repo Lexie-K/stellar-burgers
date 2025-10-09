@@ -1,7 +1,6 @@
-import React, { FC, memo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { FC, memo, useLayoutEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import styles from './burger-ingredient.module.css';
-
 import {
   Counter,
   CurrencyIcon,
@@ -9,17 +8,28 @@ import {
 } from '@zlden/react-developer-burger-ui-components';
 
 import { TBurgerIngredientUIProps } from './type';
+import { useDispatch } from '../../../services/store';
+import { openModal } from '../../../services/slices/modalSlice';
 
 export const BurgerIngredientUI: FC<TBurgerIngredientUIProps> = memo(
-  ({ ingredient, count, handleAdd, locationState }) => {
+  ({ ingredient, count, handleAdd }) => {
     const { image, price, name, _id } = ingredient;
+    const dispatch = useDispatch();
+    const location = useLocation();
 
+    const handleIngredientClick = () => {
+      dispatch(openModal({ type: 'INGREDIENT_DETAILS' }));
+    };
     return (
       <li className={styles.container}>
         <Link
           className={styles.article}
           to={`/ingredients/${_id}`}
-          state={locationState}
+          state={{
+            background: location,
+            title: 'Детали ингредиента'
+          }}
+          onClick={handleIngredientClick}
         >
           {count && <Counter count={count} />}
           <img className={styles.img} src={image} alt='картинка ингредиента.' />
