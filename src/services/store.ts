@@ -13,7 +13,7 @@ import {
 } from 'react-redux';
 import { userOrdersReducer } from './slices/userOrdersSlice';
 
-const rootReducer = combineReducers({
+export const rootReducer = combineReducers({
   burgerConstructor: burgerConstructorReducer,
   ingredients: ingredientsReducer,
   modal: modalReducer,

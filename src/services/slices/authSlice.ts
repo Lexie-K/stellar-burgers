@@ -219,11 +219,13 @@ const authSlice = createSlice({
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
+        state.isLoading = false;
         state.isAuth = false;
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.user = null;
         state.isAuth = false;
+        state.isLoading = false;
         state.error = action.payload as string;
       })
       .addCase(forgotPassword.pending, (state) => {
