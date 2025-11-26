@@ -56,17 +56,9 @@ const mockSauce: TIngredient = {
 };
 const mockIngredients: TIngredient[] = [mockBun, mockMain, mockSauce, mockBun];
 
-const initialState: TIngredientsState = {
-  ingredients: [],
-  buns: [],
-  mains: [],
-  sauces: [],
-  ingredientsRequest: false,
-  isLoading: false,
-  ingredientsError: null
-};
+const initialState = ingredientsReducer(undefined, { type: '@@INIT' });
 
-const setupStore = (preloadedState: TIngredientsState) =>
+const setupStore = (preloadedState: TIngredientsState = initialState) =>
   configureStore({
     reducer: { ingredients: ingredientsReducer },
     preloadedState: { ingredients: preloadedState }
@@ -77,7 +69,7 @@ let store: AppStore;
 
 describe('ingredientsSlice', () => {
   beforeEach(() => {
-    store = setupStore(initialState);
+    store = setupStore();
     mockGetIngredientsApi.mockClear();
   });
 

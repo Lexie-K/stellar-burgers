@@ -15,14 +15,6 @@ const mockGetFeedsApi = api.getFeedsApi as jest.MockedFunction<
   typeof api.getFeedsApi
 >;
 
-const initialState: TPublicFeedState = {
-  orders: [],
-  isLoading: false,
-  error: null,
-  total: 0,
-  totalToday: 0
-};
-
 const mockOrders = [
   {
     ingredients: [
@@ -64,21 +56,22 @@ const mockFeedResponse = {
   totalToday: 50
 };
 
-interface RootState {
-  feed: TPublicFeedState;
-}
+const initialState = publicFeedReducer(undefined, { type: '@@INIT' });
 
-const setupStore = (preloadedState?: Partial<TPublicFeedState>) =>
+const createTestStore = (
+  preloadedState: {
+    feed: TPublicFeedState;
+  } = { feed: initialState }
+) =>
   configureStore({
     reducer: {
       feed: publicFeedReducer
     },
-    preloadedState: preloadedState
-      ? ({ feed: preloadedState } as RootState)
-      : undefined
+    preloadedState
   });
 
-type AppStore = ReturnType<typeof setupStore>;
+type AppStore = ReturnType<typeof createTestStore>;
+let store: AppStore;
 
 describe('publicFeedSlice Pure Reducer Logic', () => {
   test('should return the initial state', () => {
@@ -89,21 +82,19 @@ describe('publicFeedSlice Pure Reducer Logic', () => {
 });
 
 describe('publicFeedSlice Async Thunk Execution', () => {
-  let store: AppStore;
-
   beforeEach(() => {
-    store = setupStore(initialState);
+    store = createTestStore();
     mockGetFeedsApi.mockClear();
   });
 
   test('should handle fetchPublicFeed.pending: set loading and clear error', async () => {
-    mockGetFeedsApi.mockImplementation(() => new Promise(() => {}));
+    const newState = publicFeedReducer(
+      initialState,
+      fetchPublicFeed.pending('requestId', undefined)
+    );
 
-    store.dispatch(fetchPublicFeed());
-
-    const state = store.getState().feed;
-    expect(state.isLoading).toBe(true);
-    expect(state.error).toBeNull();
+    expect(newState.isLoading).toBe(true);
+    expect(newState.error).toBeNull();
   });
 
   test('should handle fetchPublicFeed.fulfilled: load data and stop loading', async () => {

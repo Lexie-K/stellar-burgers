@@ -1,9 +1,6 @@
 import { modalReducer, openModal, closeModal, ModalState } from '../modalSlice';
 
-const initialState: ModalState = {
-  type: null,
-  isOpen: false
-};
+const initialState = modalReducer(undefined, { type: '@@INIT' });
 
 describe('modalSlice', () => {
   it('should return the initial state', () => {

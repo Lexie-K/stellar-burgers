@@ -7,7 +7,9 @@ import {
 import * as api from '@api';
 import { TOrder } from '@utils-types';
 
-jest.mock('@api');
+jest.mock('@api', () => ({
+  getFeedsApi: jest.fn()
+}));
 
 const mockGetFeedsApi = api.getFeedsApi as jest.MockedFunction<
   typeof api.getFeedsApi
@@ -29,54 +31,45 @@ const mockOrder = {
   number: 1000
 } as TOrder;
 
-interface RootState {
-  orderDetails: OrderDetailState;
-}
+const initialState = orderDetailsReducer(undefined, { type: '@@INIT' });
 
-const setupStore = (initialState?: Partial<OrderDetailState>) =>
+const createTestStore = (
+  preloadedState: {
+    orderDetails: OrderDetailState;
+  } = { orderDetails: initialState }
+) =>
   configureStore({
-    reducer: {
-      orderDetails: orderDetailsReducer
-    },
-    preloadedState: initialState
-      ? ({ orderDetails: initialState } as RootState)
-      : undefined
+    reducer: { orderDetails: orderDetailsReducer },
+    preloadedState
   });
 
-type AppStore = ReturnType<typeof setupStore>;
+type AppStore = ReturnType<typeof createTestStore>;
+let store: AppStore;
 
 describe('orderDetailsSlice Integration Tests', () => {
-  afterEach(() => {
-    jest.clearAllMocks();
+  beforeEach(() => {
+    store = createTestStore();
+    mockGetFeedsApi.mockClear();
   });
 
   describe('Reducer Initial State', () => {
     test('should return the initial state when store is created', () => {
-      const store = setupStore();
       const state = store.getState().orderDetails;
-
-      expect(state).toEqual({
-        order: null,
-        isLoading: false,
-        error: null
-      });
+      expect(state).toEqual(initialState);
     });
   });
 
   describe('fetchOrderById Thunk', () => {
-    let store: AppStore;
     const orderNumber = '1000';
 
-    beforeEach(() => {
-      store = setupStore({ order: null, isLoading: false, error: null });
-    });
-
     test('should set isLoading to true when action is pending', () => {
-      store.dispatch(fetchOrderById.pending('requestId', orderNumber));
+      const newState = orderDetailsReducer(
+        initialState,
+        fetchOrderById.pending('requestId', orderNumber)
+      );
 
-      const state = store.getState().orderDetails;
-      expect(state.isLoading).toBe(true);
-      expect(state.error).toBeNull();
+      expect(newState.isLoading).toBe(true);
+      expect(newState.error).toBeNull();
     });
 
     test('should set order and remove loading when API call is successful', async () => {

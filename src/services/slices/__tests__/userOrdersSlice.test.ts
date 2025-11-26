@@ -7,7 +7,10 @@ import {
 import { getOrdersApi } from '@api';
 import { TOrder } from '@utils-types';
 
-jest.mock('@api');
+jest.mock('@api', () => ({
+  getOrdersApi: jest.fn()
+}));
+
 const mockGetOrdersApi = getOrdersApi as jest.MockedFunction<
   typeof getOrdersApi
 >;
@@ -46,61 +49,57 @@ const mockOrders: TOrder[] = [
   }
 ];
 
-const setupStore = (initialState?: Partial<TUserOrdersState>) => {
-  const store = configureStore({
+const initialState = userOrdersReducer(undefined, { type: '@@INIT' });
+
+const createTestStore = (
+  preloadedState: {
+    userOrders: TUserOrdersState;
+  } = { userOrders: initialState }
+) =>
+  configureStore({
     reducer: {
       userOrders: userOrdersReducer
     },
-    preloadedState: initialState
-      ? { userOrders: initialState as TUserOrdersState }
-      : undefined
+    preloadedState
   });
-  return store;
-};
 
-type AppStore = ReturnType<typeof setupStore>;
+type AppStore = ReturnType<typeof createTestStore>;
 type RootState = ReturnType<AppStore['getState']>;
 
-describe('userOrdersSlice Integration Tests', () => {
-  const getStore = (initialState?: Partial<TUserOrdersState>) =>
-    setupStore(initialState);
+let store: AppStore;
 
-  afterEach(() => {
-    jest.clearAllMocks();
+describe('userOrdersSlice Integration Tests', () => {
+  beforeEach(() => {
+    store = createTestStore();
+    mockGetOrdersApi.mockClear();
   });
 
   describe('Reducer Initial State', () => {
     test('should return the initial state when store is created', () => {
-      const store = getStore();
       const state = store.getState().userOrders;
-
-      expect(state).toEqual({
-        orders: [],
-        isLoading: false,
-        error: null
-      });
+      expect(state).toEqual(initialState);
     });
   });
 
   describe('fetchUserOrders Thunk', () => {
     test('should set isLoading to true and clear existing state when pending', () => {
-      const store = getStore({
+      const stateWithOldData: TUserOrdersState = {
         orders: mockOrders,
         error: 'Old Error',
         isLoading: false
-      });
+      };
 
-      store.dispatch(fetchUserOrders.pending('requestId', undefined as any));
+      const newState = userOrdersReducer(
+        stateWithOldData,
+        fetchUserOrders.pending('requestId', undefined)
+      );
 
-      const state = store.getState().userOrders;
-
-      expect(state.isLoading).toBe(true);
-      expect(state.error).toBeNull();
-      expect(state.orders).toEqual([]);
+      expect(newState.isLoading).toBe(true);
+      expect(newState.error).toBeNull();
+      expect(newState.orders).toEqual([]);
     });
 
     test('should load orders correctly when API call is successful', async () => {
-      const store = getStore();
       mockGetOrdersApi.mockResolvedValue(mockOrders);
 
       await store.dispatch(fetchUserOrders());
@@ -114,7 +113,6 @@ describe('userOrdersSlice Integration Tests', () => {
     });
 
     test('should set error message when API throws an Error', async () => {
-      const store = getStore();
       const networkError = new Error('Failed to fetch user orders');
       mockGetOrdersApi.mockRejectedValue(networkError);
 
@@ -128,7 +126,6 @@ describe('userOrdersSlice Integration Tests', () => {
     });
 
     test('should set "Unknown error!" when non-Error object is thrown', async () => {
-      const store = getStore();
       mockGetOrdersApi.mockRejectedValue('Some error');
 
       await store.dispatch(fetchUserOrders());

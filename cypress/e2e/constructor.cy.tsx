@@ -57,7 +57,7 @@ describe('Testing UX, e2e flow', () => {
       fixture: 'ingredients.json'
     }).as('getIngredients');
 
-    cy.visit('http://localhost:4000');
+    cy.visit('/');
   });
 
   it('should display all ingredients after data is loaded', () => {
@@ -169,7 +169,7 @@ describe('Order Creation flow by authenticated user', () => {
 
           login();
 
-          cy.visit('http://localhost:4000');
+          cy.visit('/');
           cy.wait('@getIngredients');
           cy.wait('@getUserData');
         },
@@ -191,7 +191,7 @@ describe('Order Creation flow by authenticated user', () => {
       cy.intercept('POST', refreshUrl, { fixture: 'user.json' }).as(
         'refreshToken'
       );
-      cy.visit('http://localhost:4000');
+      cy.visit('/');
       cy.wait('@getIngredients');
     });
 

@@ -25,19 +25,6 @@ const orderBurgerApiMock = api.orderBurgerApi as jest.MockedFunction<
   typeof api.orderBurgerApi
 >;
 
-const setupStore = (preloadedState?: {
-  burgerConstructor: TBurgerConstructorState;
-}) =>
-  configureStore({
-    reducer: {
-      burgerConstructor: burgerConstructorReducer
-    },
-    preloadedState
-  });
-
-type AppStore = ReturnType<typeof setupStore>;
-type AppDispatch = AppStore['dispatch'];
-
 const bunMock: TConstructorIngredient = {
   _id: '643d69a5c3f7b9001cfa093c',
   id: 'bun-1',
@@ -96,17 +83,6 @@ const mainMock3: TConstructorIngredient = {
   image_large: 'https://code.s3.yandex.net/react/code/mineral_rings-large.png'
 };
 
-const initialIngredientState: TConstructorIngredient[] = [
-  mainMock1,
-  mainMock2,
-  mainMock3
-];
-const mockInitialState: TBurgerConstructorState = {
-  constructorItems: { bun: bunMock, ingredients: initialIngredientState },
-  orderRequest: false,
-  orderModalData: null
-};
-
 const mockIngredientToAdd: TIngredient = {
   _id: '643d69a5c3f7b9001cfa0946',
   name: 'Хрустящие минеральные кольца',
@@ -151,10 +127,36 @@ const mockOrder: TOrder = {
 };
 
 const mockOrderApiResponse = { order: mockOrder, name: '', success: true };
+
+const initialState = burgerConstructorReducer(undefined, { type: '@@INIT' });
+
+const stateWithItems: TBurgerConstructorState = {
+  ...initialState,
+  constructorItems: {
+    bun: bunMock,
+    ingredients: [mainMock1, mainMock2, mainMock3]
+  }
+};
+
 const mockStateWithOrderData: TBurgerConstructorState = {
-  ...mockInitialState,
+  ...initialState,
   orderModalData: mockOrder
 };
+
+const setupStore = (
+  preloadedState: {
+    burgerConstructor: TBurgerConstructorState;
+  } = { burgerConstructor: initialState }
+) =>
+  configureStore({
+    reducer: {
+      burgerConstructor: burgerConstructorReducer
+    },
+    preloadedState
+  });
+
+type AppStore = ReturnType<typeof setupStore>;
+type AppDispatch = AppStore['dispatch'];
 
 afterEach(() => {
   jest.clearAllMocks();
@@ -165,20 +167,18 @@ describe('BurgerConstructor Reducer (Synchronous Actions)', () => {
   it('should add a non-bun ingredient and assign a unique id', () => {
     mockUuidV4.mockReturnValueOnce('new-id-4');
     const newState = burgerConstructorReducer(
-      mockInitialState,
+      initialState,
       addIngredient(mockIngredientToAdd)
     );
-    const newIngredient = newState.constructorItems.ingredients[3];
-    expect(newState.constructorItems.ingredients.length).toBe(
-      initialIngredientState.length + 1
-    );
+    const newIngredient = newState.constructorItems.ingredients[0];
+    expect(newState.constructorItems.ingredients.length).toBe(1);
     expect(newIngredient?.id).toBe('new-id-4');
   });
 
   it('should replace the existing bun when a new bun ingredient is added', () => {
     mockUuidV4.mockReturnValueOnce('new-bun-id');
     const newState = burgerConstructorReducer(
-      mockInitialState,
+      initialState,
       addIngredient(mockBunToAdd)
     );
     expect(newState.constructorItems.bun?.name).toBe(mockBunToAdd.name);
@@ -188,11 +188,11 @@ describe('BurgerConstructor Reducer (Synchronous Actions)', () => {
   it('should remove an ingredient by its unique ID', () => {
     const idToDelete = 'main-2';
     const newState = burgerConstructorReducer(
-      mockInitialState,
+      stateWithItems,
       removeIngredient(idToDelete)
     );
     expect(newState.constructorItems.ingredients.length).toBe(
-      initialIngredientState.length - 1
+      stateWithItems.constructorItems.ingredients.length - 1
     );
     expect(
       newState.constructorItems.ingredients.some((i) => i.id === idToDelete)
@@ -200,22 +200,15 @@ describe('BurgerConstructor Reducer (Synchronous Actions)', () => {
   });
 
   it('should correctly reorder ingredients using moveIngredient', () => {
-    const initialStateWithItems = {
-      ...mockInitialState,
-      constructorItems: {
-        bun: bunMock,
-        ingredients: [mainMock1, mainMock2, mainMock3]
-      }
-    };
     const action = moveIngredient({ fromIndex: 2, toIndex: 0 });
-    const newState = burgerConstructorReducer(initialStateWithItems, action);
+    const newState = burgerConstructorReducer(stateWithItems, action);
     const reorderedIds = newState.constructorItems.ingredients.map((i) => i.id);
     expect(reorderedIds).toEqual(['main-3', 'main-1', 'main-2']);
   });
 
   it('should clear all constructor items when clearConstructor is dispatched', () => {
     const newState = burgerConstructorReducer(
-      mockInitialState,
+      stateWithItems,
       clearConstructor()
     );
     expect(newState.constructorItems.bun).toBeNull();
@@ -243,7 +236,7 @@ describe('BurgerConstructor Asynchronous Thunk (postOrder)', () => {
   ];
 
   beforeEach(() => {
-    store = setupStore({ burgerConstructor: mockInitialState });
+    store = setupStore({ burgerConstructor: initialState });
 
     dispatch = store.dispatch;
   });
@@ -279,6 +272,7 @@ describe('BurgerConstructor Asynchronous Thunk (postOrder)', () => {
     const errorMsg = 'Order failed';
     orderBurgerApiMock.mockRejectedValue(new Error(errorMsg));
 
+    store = setupStore({ burgerConstructor: stateWithItems });
     const stateBefore = store.getState().burgerConstructor;
 
     const result = await dispatch(postOrder(ingredientIds));

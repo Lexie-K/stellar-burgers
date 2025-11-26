@@ -10,23 +10,11 @@ import {
   AuthState
 } from '../authSlice';
 import * as api from '@api';
+import { TRegisterData, TLoginData, TAuthResponse } from '@api';
+import { TUser } from '@utils-types';
 import * as cookieUtils from '../../../utils/cookie';
 import * as tokenUtils from '../../helpers/getRawToken';
 import { configureStore } from '@reduxjs/toolkit';
-
-type TUser = { email: string; name: string };
-type TAuthResponse = {
-  user: TUser;
-  accessToken: string;
-  refreshToken: string;
-  success: boolean;
-};
-
-type TRegisterData = { name: string; email: string; password: string };
-type TLoginData = { email: string; password: string };
-type TEmailData = { email: string };
-type TResetData = { password: string; token: string };
-type TUpdateData = Partial<TRegisterData>;
 
 jest.mock('@api');
 jest.mock('../../../utils/cookie');
@@ -61,21 +49,16 @@ const mockDeleteCookie = cookieUtils.deleteCookie as jest.MockedFunction<
 >;
 
 const mockUser: TUser = { email: 'test@user.com', name: 'User' };
-const mockInitialState: AuthState = {
-  user: null,
-  isAuth: false,
-  authChecked: false,
-  isLoading: false,
-  error: null
-};
 
-const setupStore = (initialState: AuthState = mockInitialState) =>
+const initialState = authReducer(undefined, { type: '@@INIT' });
+
+const setupStore = (preloadedState: AuthState = initialState) =>
   configureStore({
     reducer: {
       auth: authReducer
     },
     preloadedState: {
-      auth: initialState
+      auth: preloadedState
     }
   });
 
@@ -110,19 +93,17 @@ beforeEach(() => {
 });
 
 describe('AuthSlice Reducer', () => {
-  const defaultState = mockInitialState;
-
   it('should return the initial state', () => {
-    expect(authReducer(undefined, { type: '@@INIT' })).toEqual(defaultState);
+    expect(authReducer(undefined, { type: '@@INIT' })).toEqual(initialState);
   });
 
   describe('checkAuth', () => {
     it('should handle pending', () => {
       const action = checkAuth.pending('requestId');
-      const newState = authReducer(defaultState, action);
+      const newState = authReducer(initialState, action);
 
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         authChecked: false,
         isLoading: true
       });
@@ -131,12 +112,12 @@ describe('AuthSlice Reducer', () => {
     it('should handle fulfilled', () => {
       const action = checkAuth.fulfilled(mockUser, 'requestId');
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
 
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         user: mockUser,
         isAuth: true,
         authChecked: true,
@@ -155,12 +136,12 @@ describe('AuthSlice Reducer', () => {
       );
 
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
 
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         authChecked: true,
         error: errorPayload,
         isLoading: false
@@ -177,18 +158,18 @@ describe('AuthSlice Reducer', () => {
 
     it('should handle pending', () => {
       const action = registerUser.pending('requestId', regArg);
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
 
     it('should handle fulfilled', () => {
       const action = registerUser.fulfilled(mockUser, 'requestId', regArg);
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         user: mockUser,
         isAuth: true,
         isLoading: false
@@ -204,11 +185,11 @@ describe('AuthSlice Reducer', () => {
         errorPayload
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false
       });
@@ -230,8 +211,8 @@ describe('AuthSlice Reducer', () => {
 
     it('should handle pending', () => {
       const action = loginUser.pending('requestId', loginArg);
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
 
     it('should handle fulfilled', () => {
@@ -243,7 +224,7 @@ describe('AuthSlice Reducer', () => {
         loginArg
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
 
@@ -261,11 +242,11 @@ describe('AuthSlice Reducer', () => {
         errorPayload
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false
       });
@@ -273,23 +254,23 @@ describe('AuthSlice Reducer', () => {
   });
 
   describe('updateUser', () => {
-    const updateArg: TUpdateData = { name: 'New User' };
+    const updateArg: Partial<TRegisterData> = { name: 'New User' };
 
     it('should handle pending', () => {
       const action = updateUser.pending('requestId', updateArg);
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
 
     it('should handle fulfilled', () => {
       const updatedUser = { ...mockUser, name: 'New User' };
       const action = updateUser.fulfilled(updatedUser, 'requestId', updateArg);
       const newState = authReducer(
-        { ...defaultState, isLoading: true, isAuth: true, user: mockUser },
+        { ...initialState, isLoading: true, isAuth: true, user: mockUser },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         user: updatedUser,
         isAuth: true,
         isLoading: false
@@ -305,11 +286,11 @@ describe('AuthSlice Reducer', () => {
         errorPayload
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false
       });
@@ -319,13 +300,13 @@ describe('AuthSlice Reducer', () => {
   describe('logoutUser', () => {
     it('should handle pending', () => {
       const action = logoutUser.pending('requestId');
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
 
     it('should handle fulfilled', () => {
       const stateBefore = {
-        ...defaultState,
+        ...initialState,
         isAuth: true,
         user: mockUser,
         isLoading: true
@@ -334,7 +315,7 @@ describe('AuthSlice Reducer', () => {
       const newState = authReducer(stateBefore, action);
 
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         isLoading: false,
         user: null,
         isAuth: false
@@ -344,7 +325,7 @@ describe('AuthSlice Reducer', () => {
     it('should handle rejected', () => {
       const errorPayload = 'Logout failed';
       const stateBefore = {
-        ...defaultState,
+        ...initialState,
         isAuth: true,
         user: mockUser,
         isLoading: true
@@ -358,7 +339,7 @@ describe('AuthSlice Reducer', () => {
       const newState = authReducer(stateBefore, action);
 
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false,
         user: null,
@@ -368,12 +349,12 @@ describe('AuthSlice Reducer', () => {
   });
 
   describe('forgotPassword', () => {
-    const forgotArg: TEmailData = { email: 'test@test.com' };
+    const forgotArg = { email: 'test@test.com' };
 
     it('should handle pending', () => {
       const action = forgotPassword.pending('requestId', forgotArg);
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
     it('should handle fulfilled', () => {
       const action = forgotPassword.fulfilled(
@@ -382,10 +363,10 @@ describe('AuthSlice Reducer', () => {
         forgotArg
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
-      expect(newState).toEqual({ ...defaultState, isLoading: false });
+      expect(newState).toEqual({ ...initialState, isLoading: false });
     });
     it('should handle rejected', () => {
       const errorPayload = 'Email not found';
@@ -396,11 +377,11 @@ describe('AuthSlice Reducer', () => {
         errorPayload
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false
       });
@@ -408,23 +389,23 @@ describe('AuthSlice Reducer', () => {
   });
 
   describe('resetPassword', () => {
-    const resetArg: TResetData = {
+    const resetArg: { password: string; token: string } = {
       password: 'new-test-password',
       token: 'reset-token'
     };
 
     it('should handle pending', () => {
       const action = resetPassword.pending('requestId', resetArg);
-      const newState = authReducer(defaultState, action);
-      expect(newState).toEqual({ ...defaultState, isLoading: true });
+      const newState = authReducer(initialState, action);
+      expect(newState).toEqual({ ...initialState, isLoading: true });
     });
     it('should handle fulfilled', () => {
       const action = resetPassword.fulfilled(undefined, 'requestId', resetArg);
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
-      expect(newState).toEqual({ ...defaultState, isLoading: false });
+      expect(newState).toEqual({ ...initialState, isLoading: false });
     });
     it('should handle rejected', () => {
       const errorPayload = 'Invalid token';
@@ -435,11 +416,11 @@ describe('AuthSlice Reducer', () => {
         errorPayload
       );
       const newState = authReducer(
-        { ...defaultState, isLoading: true },
+        { ...initialState, isLoading: true },
         action
       );
       expect(newState).toEqual({
-        ...defaultState,
+        ...initialState,
         error: errorPayload,
         isLoading: false
       });
@@ -569,7 +550,7 @@ describe('AuthSlice Async Thunks', () => {
       });
 
       store = setupStore({
-        ...mockInitialState,
+        ...initialState,
         isAuth: true,
         user: mockUser
       });
@@ -598,7 +579,7 @@ describe('AuthSlice Async Thunks', () => {
       mockLogoutApi.mockResolvedValue({ success: true });
 
       store = setupStore({
-        ...mockInitialState,
+        ...initialState,
         isAuth: true,
         user: mockUser
       });

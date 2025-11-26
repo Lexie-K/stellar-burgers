@@ -5,6 +5,7 @@ import {
   IngredientDetailState
 } from '../ingredientDetailsSlice';
 import * as api from '@api';
+import { TIngredient } from '@utils-types';
 
 jest.mock('@api', () => ({
   getIngredientsApi: jest.fn()
@@ -13,20 +14,6 @@ jest.mock('@api', () => ({
 const mockGetIngredientsApi = api.getIngredientsApi as jest.MockedFunction<
   typeof api.getIngredientsApi
 >;
-
-type TIngredient = {
-  _id: string;
-  name: string;
-  type: 'bun' | 'main' | 'sauce';
-  price: number;
-  image: string;
-  proteins: number;
-  fat: number;
-  carbohydrates: number;
-  calories: number;
-  image_mobile: string;
-  image_large: string;
-};
 
 const mockBun: TIngredient = {
   _id: '643d69a5c3f7b9001cfa093c',
@@ -57,15 +44,13 @@ const mockMain: TIngredient = {
 
 const mockIngredients: TIngredient[] = [mockBun, mockMain];
 
-const initialState: IngredientDetailState = {
-  ingredient: null,
-  isLoading: false,
-  error: null
-};
+const initialState = ingredientDetailsReducer(undefined, { type: '@@INIT' });
 
-const createTestStore = (preloadedState: {
-  ingredientDetails: IngredientDetailState;
-}) =>
+const createTestStore = (
+  preloadedState: {
+    ingredientDetails: IngredientDetailState;
+  } = { ingredientDetails: initialState }
+) =>
   configureStore({
     reducer: { ingredientDetails: ingredientDetailsReducer },
     preloadedState
@@ -76,7 +61,7 @@ let store: AppStore;
 
 describe('ingredientDetailsSlice', () => {
   beforeEach(() => {
-    store = createTestStore({ ingredientDetails: initialState });
+    store = createTestStore();
     mockGetIngredientsApi.mockClear();
   });
 
